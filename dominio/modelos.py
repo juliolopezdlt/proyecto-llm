@@ -130,3 +130,29 @@ class ModeloLLM:
                     f"{coste:.6f}",
                 ]
             )
+
+
+class ModeloReglas:
+    """Modelo basado en reglas: respuestas predefinidas por palabra clave."""
+
+    RESPUESTAS = {
+        "token": "Un token es la unidad mínima de texto que procesa un modelo.",
+        "softmax": "Softmax convierte un vector de números en probabilidades que suman 1.",
+        "temperature": "La temperatura controla la aleatoriedad de la respuesta.",
+        "bpe": "BPE es un algoritmo que fusiona pares frecuentes de símbolos para formar tokens.",
+        "top-k": "Top-k limita el muestreo a los k tokens más probables.",
+        "top-p": "Top-p muestrea entre los tokens cuya probabilidad acumulada alcanza p.",
+        "embedding": "Un embedding es una representación vectorial de un token.",
+        "transformer": "Un transformer es una arquitectura basada en atención.",
+        "atención": "La atención pondera la relevancia de cada token respecto a los demás.",
+        "prompt": "Un prompt es el texto de entrada que se da al modelo.",
+    }
+
+    @staticmethod
+    def preguntar(mensajes, max_tokens=150, temperature=0.7):
+        validar(mensajes, max_tokens, temperature)
+        pregunta = mensajes[0]["content"].lower()
+        for clave, respuesta in ModeloReglas.RESPUESTAS.items():
+            if clave in pregunta:
+                return respuesta
+        return "No tengo una respuesta para esa pregunta."
