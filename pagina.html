@@ -50,7 +50,8 @@
         padding: 10px;
         font-size: 16px;
       }
-      button {
+      button,
+      select {
         padding: 10px 16px;
         font-size: 16px;
       }
@@ -70,9 +71,14 @@
   </head>
   <body>
     <h1>Chat con el robot</h1>
-
+    <label
+      >Modelo:
+      <select id="modelo">
+        <option value="llm">LLM (Groq)</option>
+        <option value="reglas">Modelo de reglas</option>
+      </select>
+    </label>
     <div id="chat"></div>
-
     <div id="barra">
       <input
         id="texto"
@@ -107,20 +113,17 @@
         anadir("user", texto);
         historial.push({ role: "user", content: texto });
         const espera = anadir("bot", "Pensando...");
-
         try {
           const r = await fetch("/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               mensajes: historial,
-              modelo: "llm",
+              modelo: document.getElementById("modelo").value,
             }),
           });
-
           const d = await r.json();
           if (!r.ok) throw new Error(d.error || "Error");
-
           espera.textContent = d.respuesta;
           historial.push({ role: "assistant", content: d.respuesta });
         } catch (e) {
@@ -137,17 +140,13 @@
       async function tests() {
         const estado = document.getElementById("estado");
         const salida = document.getElementById("salida");
-
         estado.textContent = "Ejecutando...";
         salida.textContent = "";
-
         const r = await fetch("/tests");
         const d = await r.json();
-
         estado.textContent = d.ok
           ? "✅ Todos los tests pasan"
           : "❌ Hay tests que fallan";
-
         salida.textContent = d.salida;
       }
     </script>
