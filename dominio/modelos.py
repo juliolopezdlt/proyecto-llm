@@ -112,7 +112,7 @@ class ModeloLLM:
         if tokens_out == 0 and texto:
             tokens_out = len(texto.split())
 
-        self._registrar(mensajes[0]["content"], tokens_out)
+        self._registrar(mensajes[-1]["content"], tokens_out)
         return texto
 
     def _registrar(self, pregunta, tokens_out):
@@ -151,7 +151,7 @@ class ModeloReglas:
     @staticmethod
     def preguntar(mensajes, max_tokens=150, temperature=0.7):
         validar(mensajes, max_tokens, temperature)
-        pregunta = mensajes[0]["content"].lower()
+        pregunta = mensajes[-1]["content"].lower()
         for clave, respuesta in ModeloReglas.RESPUESTAS.items():
             if clave in pregunta:
                 return respuesta
