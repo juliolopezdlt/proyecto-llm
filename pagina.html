@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chat con el LLM</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 800px;
+        margin: 24px auto;
+        padding: 0 16px;
+        background: #f4f1ea;
+        color: #101826;
+      }
+      h1 {
+        font-size: 28px;
+      }
+      #chat {
+        background: #fff;
+        border-radius: 12px;
+        padding: 16px;
+        height: 380px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+      }
+      .msg {
+        margin: 8px 0;
+        padding: 10px 14px;
+        border-radius: 12px;
+        max-width: 80%;
+        white-space: pre-wrap;
+      }
+      .user {
+        background: #dbeafe;
+        margin-left: auto;
+      }
+      .bot {
+        background: #e8f5e9;
+      }
+      .error {
+        background: #fee2e2;
+      }
+      #barra {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      #texto {
+        flex: 1;
+        padding: 10px;
+        font-size: 16px;
+      }
+      button,
+      select {
+        padding: 10px 16px;
+        font-size: 16px;
+      }
+      pre {
+        background: #101826;
+        color: #e5e7eb;
+        padding: 12px;
+        border-radius: 8px;
+        overflow-x: auto;
+        max-height: 320px;
+      }
+      #estado {
+        font-weight: bold;
+        margin-left: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Chat con el robot</h1>
+    <label
+      >Modelo:
+      <select id="modelo">
+        <option value="llm">LLM (Groq)</option>
+        <option value="reglas">Modelo de reglas</option>
+      </select>
+    </label>
+    <div id="chat"></div>
+    <div id="barra">
+      <input
+        id="texto"
+        placeholder="Escribe tu mensaje y pulsa Enter"
+        autofocus
+      />
+      <button onclick="enviar()">Enviar</button>
+    </div>
+
+    <h2>Tests</h2>
+    <button onclick="tests()">Ejecutar tests</button><span id="estado"></span>
+    <pre id="salida"></pre>
+
+    <script>
+      const historial = [];
+      const chat = document.getElementById("chat");
+
+      function anadir(clase, texto) {
+        const d = document.createElement("div");
+        d.className = "msg " + clase;
+        d.textContent = texto;
+        chat.appendChild(d);
+        chat.scrollTop = chat.scrollHeight;
+        return d;
+      }
+
+      async function enviar() {
+        const caja = document.getElementById("texto");
+        const texto = caja.value.trim();
+        if (!texto) return;
+        caja.value = "";
+        anadir("user", texto);
+        historial.push({ role: "user", content: texto });
+        const espera = anadir("bot", "Pensando...");
+        try {
+          const r = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              mensajes: historial,
+              modelo: document.getElementById("modelo").value,
+            }),
+          });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error || "Error");
+          espera.textContent = d.respuesta;
+          historial.push({ role: "assistant", content: d.respuesta });
+        } catch (e) {
+          espera.className = "msg error";
+          espera.textContent = "Error: " + e.message;
+          historial.pop();
+        }
+      }
+
+      document.getElementById("texto").addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") enviar();
+      });
+
+      async function tests() {
+        const estado = document.getElementById("estado");
+        const salida = document.getElementById("salida");
+        estado.textContent = "Ejecutando...";
+        salida.textContent = "";
+        const r = await fetch("/tests");
+        const d = await r.json();
+        estado.textContent = d.ok
+          ? "✅ Todos los tests pasan"
+          : "❌ Hay tests que fallan";
+        salida.textContent = d.salida;
+      }
+    </script>
+  </body>
+</html>
